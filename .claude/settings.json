@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": {
+          "tool_name": "Edit|Write"
+        },
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -Command \"if ($env:CLAUDE_FILE_PATH -match '\\.dart$') { flutter analyze --no-fatal-infos 2>&1 | Select-String -Pattern 'error' } elseif ($env:CLAUDE_FILE_PATH -match 'pubspec\\.yaml$') { flutter pub get 2>&1 } elseif ($env:CLAUDE_FILE_PATH -match '\\.gradle\\.kts$') { Write-Output 'Fichier Gradle modifie -- relancer flutter run manuellement pour verifier.' }\""
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "powershell -Command \"$matches = @(flutter analyze --no-fatal-infos 2>&1 | Select-String -Pattern 'error'); if ($matches.Count -gt 0) { Write-Output 'BLOQUE: flutter analyze a trouve des erreurs, corrige-les avant de terminer.'; $matches | ForEach-Object { Write-Output $_.Line }; exit 1 } else { exit 0 }\""
+          }
+        ]
+      }
+    ]
+  }
+}
