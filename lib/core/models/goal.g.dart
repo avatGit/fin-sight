@@ -19,8 +19,8 @@ class GoalAdapter extends TypeAdapter<Goal> {
     return Goal(
       id: fields[0] as String,
       name: fields[1] as String,
-      targetAmount: fields[2] as double,
-      savedAmount: fields[3] as double,
+      targetAmount: fields[2] as int,
+      savedAmount: fields[3] as int,
       deadline: fields[4] as DateTime,
       isCompleted: fields[5] as bool,
     );

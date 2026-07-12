@@ -18,20 +18,25 @@ class TransactionAdapter extends TypeAdapter<Transaction> {
     };
     return Transaction(
       id: fields[0] as String,
-      amount: fields[1] as double,
+      amount: fields[1] as int,
       type: fields[2] as String,
       categoryId: fields[3] as String,
       date: fields[4] as DateTime,
       description: fields[5] as String,
       source: fields[6] as String,
       rawSms: fields[7] as String?,
+      operator: fields[8] as String,
+      fees: fields[9] as int,
+      balanceAfter: fields[10] as int?,
+      transactionId: fields[11] as String?,
+      contactId: fields[12] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Transaction obj) {
     writer
-      ..writeByte(8)
+      ..writeByte(13)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -47,7 +52,17 @@ class TransactionAdapter extends TypeAdapter<Transaction> {
       ..writeByte(6)
       ..write(obj.source)
       ..writeByte(7)
-      ..write(obj.rawSms);
+      ..write(obj.rawSms)
+      ..writeByte(8)
+      ..write(obj.operator)
+      ..writeByte(9)
+      ..write(obj.fees)
+      ..writeByte(10)
+      ..write(obj.balanceAfter)
+      ..writeByte(11)
+      ..write(obj.transactionId)
+      ..writeByte(12)
+      ..write(obj.contactId);
   }
 
   @override

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:hive/hive.dart';
 import '../core/constants/app_colors.dart';
 import 'routes.dart';
 
@@ -7,8 +8,12 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final box = Hive.box('settings');
+    final onboardingDone = box.get('onboardingDone', defaultValue: false);
+
     return MaterialApp(
       title: 'FinSight',
+      debugShowCheckedModeBanner: false,
       theme: ThemeData(
         brightness: Brightness.dark,
         scaffoldBackgroundColor: AppColors.background,
@@ -16,12 +21,9 @@ class MyApp extends StatelessWidget {
           primary: AppColors.primary,
           secondary: AppColors.accent,
         ),
-        textTheme: const TextTheme(
-          displayLarge: TextStyle(), // placeholders – actual styles via AppTypography
-        ),
         useMaterial3: true,
       ),
-      initialRoute: Routes.dashboard,
+      initialRoute: onboardingDone ? Routes.dashboard : Routes.onboarding,
       routes: Routes.routes,
     );
   }

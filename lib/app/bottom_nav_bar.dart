@@ -3,7 +3,7 @@ import '../core/constants/app_colors.dart';
 import 'routes.dart';
 
 class BottomNavBar extends StatelessWidget {
-  const BottomNavBar({Key? key, required this.currentRoute}) : super(key: key);
+  const BottomNavBar({super.key, required this.currentRoute});
 
   final String currentRoute;
 
@@ -12,8 +12,8 @@ class BottomNavBar extends StatelessWidget {
       Routes.dashboard,
       Routes.transactions,
       Routes.simulator,
+      Routes.contacts,
       Routes.assistant,
-      Routes.settings,
     ];
     final target = routes[index];
     if (target != currentRoute) {
@@ -27,8 +27,8 @@ class BottomNavBar extends StatelessWidget {
       Routes.dashboard,
       Routes.transactions,
       Routes.simulator,
+      Routes.contacts,
       Routes.assistant,
-      Routes.settings
     ];
     final selectedIndex = routes.indexOf(currentRoute);
 
@@ -49,8 +49,8 @@ class BottomNavBar extends StatelessWidget {
         unselectedLabelStyle: const TextStyle(fontSize: 12),
         items: const [
           BottomNavigationBarItem(
-            icon: Icon(Icons.dashboard_outlined),
-            activeIcon: Icon(Icons.dashboard),
+            icon: Icon(Icons.grid_view_outlined),
+            activeIcon: Icon(Icons.grid_view),
             label: 'Aperçu',
           ),
           BottomNavigationBarItem(
@@ -64,14 +64,14 @@ class BottomNavBar extends StatelessWidget {
             label: 'Simul.',
           ),
           BottomNavigationBarItem(
+            icon: Icon(Icons.people_outline),
+            activeIcon: Icon(Icons.people),
+            label: 'Contacts',
+          ),
+          BottomNavigationBarItem(
             icon: Icon(Icons.smart_toy_outlined),
             activeIcon: Icon(Icons.smart_toy),
             label: 'IA',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.settings_outlined),
-            activeIcon: Icon(Icons.settings),
-            label: 'Param.',
           ),
         ],
       ),

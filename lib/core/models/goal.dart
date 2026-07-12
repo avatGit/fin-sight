@@ -11,10 +11,10 @@ class Goal extends HiveObject {
   String name;
 
   @HiveField(2)
-  double targetAmount;
+  int targetAmount; // en centimes
 
   @HiveField(3)
-  double savedAmount;
+  int savedAmount; // en centimes
 
   @HiveField(4)
   DateTime deadline;

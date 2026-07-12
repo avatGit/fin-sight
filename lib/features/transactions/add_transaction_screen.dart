@@ -5,13 +5,16 @@ import 'package:uuid/uuid.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../../core/models/category.dart';
 import '../../core/models/transaction.dart';
+import '../../core/models/wallet_balance.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../shared/widgets/app_button.dart';
 
 class AddTransactionScreen extends ConsumerStatefulWidget {
-  const AddTransactionScreen({Key? key}) : super(key: key);
+  final String? contactId;
+  final String? contactName;
+  const AddTransactionScreen({super.key, this.contactId, this.contactName});
 
   @override
   ConsumerState<AddTransactionScreen> createState() => _AddTransactionScreenState();
@@ -24,21 +27,22 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   String _type = 'expense';
   DateTime _date = DateTime.now();
   String _categoryId = 'general';
+  String _operator = 'manual';
   List<Category> _categories = [];
 
   @override
   void initState() {
     super.initState();
     _loadCategories();
+    if (widget.contactName != null) {
+      _descriptionController.text = 'Transaction avec ${widget.contactName}';
+    }
   }
 
   void _loadCategories() {
     final box = Hive.box<Category>('categories');
     setState(() {
       _categories = box.values.toList();
-      if (_categories.isNotEmpty && _categoryId == 'general') {
-        // keep general or pick first if not exists
-      }
     });
   }
 
@@ -52,21 +56,42 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
   void _save() async {
     if (!_formKey.currentState!.validate()) return;
     
-    final amount = double.tryParse(_amountController.text);
-    if (amount == null) return;
+    final amountFCFA = double.tryParse(_amountController.text);
+    if (amountFCFA == null) return;
+    final amountCents = (amountFCFA * 100).round();
 
     final box = Hive.box<Transaction>('transactions');
     final newTx = Transaction(
       id: const Uuid().v4(),
-      amount: amount,
+      amount: amountCents,
       type: _type,
       categoryId: _categoryId,
       date: _date,
       description: _descriptionController.text,
       source: 'manual',
+      operator: _operator,
+      contactId: widget.contactId,
     );
     
     await box.add(newTx);
+
+    // Update WalletBalance if not manual
+    if (_operator != 'manual') {
+      final balanceBox = Hive.box<WalletBalance>('balances');
+      final currentBalance = balanceBox.values.firstWhere(
+        (b) => b.operator == _operator,
+        orElse: () => WalletBalance(operator: _operator, normalBalance: 0, lastUpdated: DateTime.now()),
+      );
+      
+      if (_type == 'income') {
+        currentBalance.normalBalance += amountCents;
+      } else if (_type == 'expense') {
+        currentBalance.normalBalance -= amountCents;
+      }
+      currentBalance.lastUpdated = DateTime.now();
+      await balanceBox.put(_operator, currentBalance);
+    }
+
     if (mounted) {
       Navigator.pop(context);
     }
@@ -90,19 +115,31 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                     children: [
                       _buildTypeSelector(),
                       const SizedBox(height: AppSpacing.lg),
+                      _buildLabel('Opérateur'),
+                      _buildOperatorSelector(),
+                      const SizedBox(height: AppSpacing.lg),
                       _buildLabel('Montant'),
                       TextFormField(
                         controller: _amountController,
                         style: AppTypography.amountLarge.copyWith(color: AppColors.accent),
                         keyboardType: const TextInputType.numberWithOptions(decimal: true),
-                        decoration: const InputDecoration(
+                        decoration: InputDecoration(
                           hintText: '0 FCFA',
-                          border: InputBorder.none,
+                          hintStyle: AppTypography.amountLarge.copyWith(color: AppColors.textMuted),
                           suffixText: 'FCFA',
+                          suffixStyle: AppTypography.amountSmall.copyWith(color: AppColors.textSecondary),
+                          enabledBorder: const UnderlineInputBorder(
+                            borderSide: BorderSide(color: AppColors.surfaceLight, width: 2),
+                          ),
+                          focusedBorder: const UnderlineInputBorder(
+                            borderSide: BorderSide(color: AppColors.accent, width: 2),
+                          ),
+                          errorBorder: const UnderlineInputBorder(
+                            borderSide: BorderSide(color: AppColors.danger, width: 2),
+                          ),
                         ),
                         validator: (v) => v == null || v.isEmpty ? 'Requis' : null,
                       ),
-                      const Divider(color: AppColors.surfaceLight),
                       const SizedBox(height: AppSpacing.lg),
                       _buildLabel('Description'),
                       TextFormField(
@@ -110,10 +147,14 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
                         style: AppTypography.bodyRegular.copyWith(color: AppColors.textPrimary),
                         decoration: const InputDecoration(
                           hintText: 'Ex: Dîner restaurant',
-                          border: InputBorder.none,
+                          enabledBorder: UnderlineInputBorder(
+                            borderSide: BorderSide(color: AppColors.surfaceLight),
+                          ),
+                          focusedBorder: UnderlineInputBorder(
+                            borderSide: BorderSide(color: AppColors.accent),
+                          ),
                         ),
                       ),
-                      const Divider(color: AppColors.surfaceLight),
                       const SizedBox(height: AppSpacing.lg),
                       _buildLabel('Catégorie'),
                       _buildCategorySelector(),
@@ -174,11 +215,56 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
     );
   }
 
+  Widget _buildOperatorSelector() {
+    return Row(
+      children: [
+        _opButton('Orange', 'orange', AppColors.orangeMoney),
+        const SizedBox(width: AppSpacing.sm),
+        _opButton('Moov', 'moov', AppColors.moovMoney),
+        const SizedBox(width: AppSpacing.sm),
+        _opButton('Manuel', 'manual', AppColors.surfaceLight),
+      ],
+    );
+  }
+
+  Widget _opButton(String label, String value, Color color) {
+    final isSelected = _operator == value;
+    return Expanded(
+      child: InkWell(
+        onTap: () => setState(() => _operator = value),
+        borderRadius: BorderRadius.circular(8),
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 8),
+          decoration: BoxDecoration(
+            color: isSelected ? color.withOpacity(0.2) : AppColors.surface,
+            borderRadius: BorderRadius.circular(8),
+            border: Border.all(
+              color: isSelected ? color : Colors.transparent,
+              width: 1.5,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: AppTypography.bodyRegular.copyWith(
+              fontSize: 12,
+              color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
+              fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _buildCategorySelector() {
     return DropdownButtonFormField<String>(
       value: _categoryId,
       dropdownColor: AppColors.surface,
-      decoration: const InputDecoration(border: InputBorder.none),
+      decoration: const InputDecoration(
+        enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.surfaceLight)),
+        focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.accent)),
+      ),
       items: _categories.map((cat) {
         return DropdownMenuItem(
           value: cat.id,
