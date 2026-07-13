@@ -61,7 +61,6 @@ class ContactService {
       firstSeen: DateTime.now(),
       lastSeen: DateTime.now(),
       isArchived: false,
-      settlementOffsetCents: 0,
     );
     
     await contactsBox.put(contact.id, contact);

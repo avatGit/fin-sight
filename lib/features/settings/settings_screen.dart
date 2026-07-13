@@ -25,6 +25,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   final _phoneController = TextEditingController();
   bool _useOrange = true;
   bool _useMoov = true;
+  bool _alertsEnabled = true;
   int _thresholdOrange = 100000; // 1000 FCFA
   int _thresholdMoov = 100000;
 
@@ -40,6 +41,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       _phoneController.text = box.get('userPhone', defaultValue: '');
       _useOrange = box.get('useOrange', defaultValue: true);
       _useMoov = box.get('useMoov', defaultValue: true);
+      _alertsEnabled = box.get('alerts_enabled', defaultValue: true);
       _thresholdOrange = box.get('alert_threshold_orange', defaultValue: 100000);
       _thresholdMoov = box.get('alert_threshold_moov', defaultValue: 100000);
     });
@@ -74,17 +76,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             _saveSetting('useMoov', v);
           }),
           const SizedBox(height: AppSpacing.lg),
-          _sectionTitle('Alertes Solde Bas'),
-          _buildThresholdSlider('Orange Money', _thresholdOrange, (v) {
-            final val = (v * 100).round();
-            setState(() => _thresholdOrange = val);
-            _saveSetting('alert_threshold_orange', val);
-          }),
-          _buildThresholdSlider('Moov Money', _thresholdMoov, (v) {
-            final val = (v * 100).round();
-            setState(() => _thresholdMoov = val);
-            _saveSetting('alert_threshold_moov', val);
-          }),
+          _sectionTitle('Alertes de solde'),
+          _buildAlertSwitch(),
+          if (_alertsEnabled) ...[
+            _buildThresholdSlider('Seuil Orange Money', _thresholdOrange, (v) {
+              final val = (v * 100).round();
+              setState(() => _thresholdOrange = val);
+              _saveSetting('alert_threshold_orange', val);
+            }),
+            _buildThresholdSlider('Seuil Moov Money', _thresholdMoov, (v) {
+              final val = (v * 100).round();
+              setState(() => _thresholdMoov = val);
+              _saveSetting('alert_threshold_moov', val);
+            }),
+          ],
           const SizedBox(height: AppSpacing.xl),
           _sectionTitle('Données'),
           AppButton(
@@ -180,6 +185,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     );
   }
 
+  Widget _buildAlertSwitch() {
+    return SwitchListTile(
+      title: Text('Activer les alertes',
+          style: AppTypography.bodyRegular.copyWith(color: AppColors.textPrimary)),
+      value: _alertsEnabled,
+      onChanged: (v) {
+        setState(() => _alertsEnabled = v);
+        _saveSetting('alerts_enabled', v);
+      },
+      activeColor: AppColors.accent,
+    );
+  }
+
   Widget _buildThresholdSlider(String name, int value, Function(double) onChanged) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -188,7 +206,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
             Text(name, style: AppTypography.bodyRegular),
-            Text('${(value / 100).toStringAsFixed(0)} FCFA', style: AppTypography.amountSmall.copyWith(fontSize: 12, color: AppColors.accent)),
+            Text('${(value / 100).toStringAsFixed(0)} FCFA',
+                style: AppTypography.amountSmall.copyWith(fontSize: 12, color: AppColors.accent)),
           ],
         ),
         Slider(
@@ -199,6 +218,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           onChanged: onChanged,
           activeColor: AppColors.accent,
         ),
+        Text(
+          'Tu seras notifié quand ton solde passe sous ce montant',
+          style: AppTypography.bodyRegular.copyWith(fontSize: 10, color: AppColors.textMuted),
+        ),
+        const SizedBox(height: AppSpacing.md),
       ],
     );
   }

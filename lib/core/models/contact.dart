@@ -31,9 +31,6 @@ class Contact extends HiveObject {
   @HiveField(8)
   bool isArchived; // Contact archivé par l'utilisateur
 
-  @HiveField(9)
-  int settlementOffsetCents; // Offset pour remettre le solde net à zéro
-
   Contact({
     required this.id,
     required this.name,
@@ -44,6 +41,5 @@ class Contact extends HiveObject {
     required this.firstSeen,
     required this.lastSeen,
     this.isArchived = false,
-    this.settlementOffsetCents = 0,
   });
 }

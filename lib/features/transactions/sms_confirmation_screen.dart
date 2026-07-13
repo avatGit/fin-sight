@@ -10,6 +10,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/services/contact_service.dart';
+import '../../core/services/notification_service.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_button.dart';
 import 'package:hive/hive.dart';
@@ -123,6 +124,9 @@ class _SmsConfirmationCardState extends ConsumerState<_SmsConfirmationCard> {
       }
       balance.lastUpdated = DateTime.now();
       await balance.save();
+
+      // Trigger balance alert
+      NotificationService.checkBalanceAlert(tx.operator, tx.balanceAfter!);
     }
 
     // Save Transaction to Hive

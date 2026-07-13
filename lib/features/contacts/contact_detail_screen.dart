@@ -11,6 +11,11 @@ import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_button.dart';
 import '../../app/routes.dart';
 
+// TODO: Module Dettes & Prêts à implémenter en V2
+// Permettra à l'utilisateur de créer manuellement des
+// dettes/prêts associés à un contact, indépendamment
+// de l'historique des transactions Mobile Money.
+
 class ContactDetailScreen extends ConsumerStatefulWidget {
   final String contactId;
   const ContactDetailScreen({super.key, required this.contactId});
@@ -47,14 +52,13 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
         .toList()
       ..sort((a, b) => b.date.compareTo(a.date));
 
-    // Calculate Net Balance
-    int received = transactions
+    // Summary of exchanges
+    int totalReceived = transactions
         .where((t) => t.type == 'income')
         .fold(0, (sum, t) => sum + t.amount);
-    int sent = transactions
+    int totalSent = transactions
         .where((t) => t.type == 'expense')
         .fold(0, (sum, t) => sum + t.amount);
-    int netBalance = (received - sent) - contact.settlementOffsetCents;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -67,7 +71,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _buildNetBalanceCard(contact, netBalance),
+                  _buildExchangeSummary(totalReceived, totalSent),
                   const SizedBox(height: AppSpacing.lg),
                   _buildNoteSection(contact),
                   const SizedBox(height: AppSpacing.xl),
@@ -108,7 +112,13 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                                 t.description.isNotEmpty ? t.description : (isIncome ? 'Reçu' : 'Envoyé'),
                                 style: AppTypography.bodyRegular.copyWith(color: AppColors.textPrimary, fontWeight: FontWeight.bold),
                               ),
-                              Text('${t.date.day}/${t.date.month}/${t.date.year}', style: AppTypography.bodyRegular.copyWith(fontSize: 11)),
+                              Row(
+                                children: [
+                                  _operatorBadge(t.operator),
+                                  const SizedBox(width: 8),
+                                  Text('${t.date.day}/${t.date.month}/${t.date.year}', style: AppTypography.bodyRegular.copyWith(fontSize: 11)),
+                                ],
+                              ),
                             ],
                           ),
                         ),
@@ -163,11 +173,42 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
-              _typeBadge(contact.contactType),
+              Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  _typeBadge(contact.contactType),
+                  const SizedBox(width: 8),
+                  _buildOperatorBadges(contact.operator),
+                ],
+              ),
             ],
           ),
         ),
       ),
+    );
+  }
+
+  Widget _buildOperatorBadges(String op) {
+    if (op == 'both') {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _circleBadge(AppColors.orangeMoney),
+          const SizedBox(width: 4),
+          _circleBadge(AppColors.moovMoney),
+        ],
+      );
+    }
+    return _circleBadge(
+      op == 'orange' ? AppColors.orangeMoney : op == 'moov' ? AppColors.moovMoney : Colors.grey,
+    );
+  }
+
+  Widget _circleBadge(Color color) {
+    return Container(
+      width: 12,
+      height: 12,
+      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 
@@ -180,44 +221,70 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
     );
   }
 
-  Widget _buildNetBalanceCard(Contact contact, int netBalance) {
-    String text;
+  Widget _operatorBadge(String op) {
     Color color;
-    if (netBalance > 0) {
-      text = 'Il/Elle te doit ${Formatters.formatCents(netBalance)}';
-      color = AppColors.success;
-    } else if (netBalance < 0) {
-      text = 'Tu lui dois ${Formatters.formatCents(netBalance.abs())}';
-      color = AppColors.danger;
+    String label;
+    if (op == 'orange') {
+      color = AppColors.orangeMoney;
+      label = 'Orange';
+    } else if (op == 'moov') {
+      color = AppColors.moovMoney;
+      label = 'Moov';
     } else {
-      text = 'Vous êtes à l\'équilibre';
-      color = AppColors.textSecondary;
+      color = AppColors.surfaceLight;
+      label = 'Manuel';
     }
 
-    return AppCard(
-      color: color.withOpacity(0.1),
-      padding: const EdgeInsets.all(AppSpacing.lg),
-      child: Column(
-        children: [
-          Text('SOLDE NET', style: AppTypography.bodyRegular.copyWith(fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.bold)),
-          const SizedBox(height: AppSpacing.sm),
-          Text(text, style: AppTypography.headingMedium.copyWith(color: color)),
-          const SizedBox(height: AppSpacing.md),
-          if (netBalance != 0)
-            TextButton(
-              onPressed: () async {
-                // Calculate raw balance again to update offset
-                final transactions = Hive.box<Transaction>('transactions').values.where((t) => t.contactId == contact.id);
-                int rawReceived = transactions.where((t) => t.type == 'income').fold(0, (sum, t) => sum + t.amount);
-                int rawSent = transactions.where((t) => t.type == 'expense').fold(0, (sum, t) => sum + t.amount);
-                contact.settlementOffsetCents = rawReceived - rawSent;
-                await contact.save();
-                setState(() {});
-              },
-              child: const Text('Marquer comme soldé', style: TextStyle(color: AppColors.accent, fontSize: 12)),
-            ),
-        ],
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 1),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(4),
       ),
+      child: Text(
+        label,
+        style: const TextStyle(color: Colors.white, fontSize: 8, fontWeight: FontWeight.bold),
+      ),
+    );
+  }
+
+  Widget _buildExchangeSummary(int received, int sent) {
+    return Row(
+      children: [
+        Expanded(
+          child: AppCard(
+            color: AppColors.success.withOpacity(0.05),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Total reçu', style: AppTypography.bodyRegular.copyWith(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                const SizedBox(height: 4),
+                FittedBox(
+                  child: Text(Formatters.formatCents(received), style: AppTypography.amountSmall.copyWith(color: AppColors.success)),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(width: AppSpacing.md),
+        Expanded(
+          child: AppCard(
+            color: AppColors.danger.withOpacity(0.05),
+            padding: const EdgeInsets.all(AppSpacing.md),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('Total envoyé', style: AppTypography.bodyRegular.copyWith(fontSize: 10, fontWeight: FontWeight.bold, color: AppColors.textSecondary)),
+                const SizedBox(height: 4),
+                FittedBox(
+                  child: Text(Formatters.formatCents(sent), style: AppTypography.amountSmall.copyWith(color: AppColors.danger)),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
   }
 
@@ -246,6 +313,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
             controller: _noteController,
             style: AppTypography.bodyRegular.copyWith(color: AppColors.textPrimary),
             maxLines: 3,
+            autofocus: true,
             decoration: const InputDecoration(
               hintText: 'Ajouter une note...',
               fillColor: AppColors.surface,
@@ -255,8 +323,11 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
           )
         else
           Text(
-            contact.note?.isNotEmpty == true ? contact.note! : 'Aucune note pour ce contact.',
-            style: AppTypography.bodyRegular.copyWith(fontStyle: contact.note == null ? FontStyle.italic : null),
+            contact.note?.isNotEmpty == true ? contact.note! : 'Ajouter une note...',
+            style: AppTypography.bodyRegular.copyWith(
+              fontStyle: contact.note?.isNotEmpty == true ? null : FontStyle.italic,
+              color: contact.note?.isNotEmpty == true ? AppColors.textPrimary : AppColors.textSecondary,
+            ),
           ),
       ],
     );

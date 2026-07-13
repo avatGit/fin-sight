@@ -26,14 +26,13 @@ class ContactAdapter extends TypeAdapter<Contact> {
       firstSeen: fields[6] as DateTime,
       lastSeen: fields[7] as DateTime,
       isArchived: fields[8] as bool,
-      settlementOffsetCents: fields[9] as int,
     );
   }
 
   @override
   void write(BinaryWriter writer, Contact obj) {
     writer
-      ..writeByte(10)
+      ..writeByte(9)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -51,9 +50,7 @@ class ContactAdapter extends TypeAdapter<Contact> {
       ..writeByte(7)
       ..write(obj.lastSeen)
       ..writeByte(8)
-      ..write(obj.isArchived)
-      ..writeByte(9)
-      ..write(obj.settlementOffsetCents);
+      ..write(obj.isArchived);
   }
 
   @override
