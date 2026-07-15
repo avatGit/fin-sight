@@ -11,6 +11,7 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/utils/formatters.dart';
 import '../../core/services/contact_service.dart';
 import '../../core/services/notification_service.dart';
+import '../../core/utils/finance_utils.dart';
 import '../../shared/widgets/app_card.dart';
 import '../../shared/widgets/app_button.dart';
 import 'package:hive/hive.dart';
@@ -45,9 +46,13 @@ class SmsConfirmationScreen extends ConsumerWidget {
           : ListView.separated(
               padding: const EdgeInsets.all(AppSpacing.lg),
               itemCount: pending.length,
-              separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.lg),
+              separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.lg),
               itemBuilder: (context, index) {
-                return _SmsConfirmationCard(transaction: pending[index], index: index);
+                return _SmsConfirmationCard(
+                  key: ValueKey(pending[index].transactionId ?? index.toString()),
+                  transaction: pending[index],
+                  index: index,
+                );
               },
             ),
     );
@@ -57,7 +62,7 @@ class SmsConfirmationScreen extends ConsumerWidget {
 class _SmsConfirmationCard extends ConsumerStatefulWidget {
   final Transaction transaction;
   final int index;
-  const _SmsConfirmationCard({required this.transaction, required this.index});
+  const _SmsConfirmationCard({super.key, required this.transaction, required this.index});
 
   @override
   ConsumerState<_SmsConfirmationCard> createState() => _SmsConfirmationCardState();
@@ -106,7 +111,7 @@ class _SmsConfirmationCardState extends ConsumerState<_SmsConfirmationCard> {
       final contact = await ContactService.findOrCreateContact(
         name: tx.smsSenderName!,
         rawNumber: tx.smsSenderPhone ?? '',
-        contactType: tx.smsContactType ?? 'person',
+        smsContactType: tx.smsContactType ?? 'person',
         operator: tx.operator,
       );
       tx.contactId = contact.id;
@@ -132,6 +137,20 @@ class _SmsConfirmationCardState extends ConsumerState<_SmsConfirmationCard> {
     // Save Transaction to Hive
     final txBox = Hive.box<Transaction>('transactions');
     await txBox.add(tx);
+
+    // Détection d'anomalie immédiate
+    try {
+      final allTxs = txBox.values.toList();
+      final anomalies = FinanceUtils.detectAnomalies(allTxs);
+      final hasAnomaly = anomalies.any((a) => a.transaction.transactionId == tx.transactionId);
+      if (hasAnomaly) {
+        final anomaly = anomalies.firstWhere((a) => a.transaction.transactionId == tx.transactionId);
+        await NotificationService.sendNotification(
+          title: 'Dépense inhabituelle ! ⚠️',
+          body: 'Ta dépense de ${Formatters.formatCents(tx.amount)} pour "${tx.description}" dépasse de ${anomaly.ratio.toStringAsFixed(1)}x la moyenne de cette catégorie.',
+        );
+      }
+    } catch (_) {}
 
     // Mark as processed in settings
     final settings = Hive.box('settings');
@@ -216,7 +235,7 @@ class _SmsConfirmationCardState extends ConsumerState<_SmsConfirmationCard> {
               Expanded(
                 child: TextButton(
                   onPressed: _ignore,
-                  child: Text('Ignorer', style: TextStyle(color: AppColors.danger.withOpacity(0.8))),
+                  child: Text('Ignorer', style: TextStyle(color: AppColors.danger.withValues(alpha: 0.8))),
                 ),
               ),
               const SizedBox(width: AppSpacing.md),

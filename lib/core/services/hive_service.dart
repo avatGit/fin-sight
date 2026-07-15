@@ -21,9 +21,38 @@ class HiveService {
     await Hive.openBox<WalletBalance>('balances');
     await Hive.openBox<Contact>('contacts');
     await Hive.openBox('settings');
+    await Hive.openBox('chats');
+    await Hive.openBox('unknown_sms'); // SMS non reconnus par le parser
 
+    await _deduplicateUnknownSms();
     await _seedCategories();
     await _seedBalances();
+  }
+
+  static Future<void> _deduplicateUnknownSms() async {
+    final box = Hive.box('unknown_sms');
+    if (box.isEmpty) return;
+
+    final seen = <String>{};
+    final keysToDelete = <dynamic>[];
+
+    for (var key in box.keys) {
+      final entry = box.get(key);
+      if (entry is Map) {
+        final body = entry['body']?.toString() ?? '';
+        final sender = entry['sender']?.toString() ?? '';
+        final uniqueKey = '$sender|$body';
+        if (seen.contains(uniqueKey)) {
+          keysToDelete.add(key);
+        } else {
+          seen.add(uniqueKey);
+        }
+      }
+    }
+
+    for (var key in keysToDelete) {
+      await box.delete(key);
+    }
   }
 
   static Future<void> _seedBalances() async {

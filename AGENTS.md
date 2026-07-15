@@ -624,12 +624,13 @@ Votre solde est de 3648.375 FCFA. ID Trans: PP260611.2118.68188342. ...'
 #### 2. Réception d'argent (compte à compte)
 ```
 Pattern clé : "Vous avez recu [MONTANT] FCFA du [NUMERO],[NOM]"
-(commence par "Vous avez recu", PAS "Cher client")
+ou avec frais/taxes : "Vous avez recu [MONTANT] FCFA, Frais: [FRAIS] FCFA, Taxe: [TAXE] FCFA du [NUMERO],[NOM]"
 Type : income | Catégorie auto : general
 Contact : findOrCreateContact(name, numero, 'person', 'orange')
-Exemple :
-'Vous avez recu 500.00 FCFA du 05141257,AbdoulAziz.
+Exemples :
+- 'Vous avez recu 500.00 FCFA du 05141257,AbdoulAziz.
 Le solde de votre compte est de 4987.875 FCFA Trans ID: PP260611.1904.86741381. ...'
+- 'Vous avez recu 101.0 FCFA, Frais:  FCFA, Taxe:  FCFA du 06265730,ONVIEN JAMAL STEVE. Le solde de votre compte est de 9167.524 FCFA Trans ID: PP260715.1543.71358434. Flashez le QR CODE marchand...'
 ```
 
 #### 3. Dépôt par agent
@@ -656,6 +657,7 @@ Trans ID : CO260605.2005.60705657. Votre solde est de : 4751.675 FCFA. ...'
 #### 5. Paiement marchand
 ```
 Pattern clé : "Votre paiement de [MONTANT] FCFA a [MARCHAND] a ete effectue avec succes"
+ou avec frais/taxes : "Votre paiement de [MONTANT] FCFA, Frais: [FRAIS] FCFA, Taxe: [TAXE] FCFA a [MARCHAND] a ete effectue avec succes"
 Type : expense
 Catégorie auto :
   - MARCHAND contient "SONABEL" → electricity
@@ -663,9 +665,11 @@ Catégorie auto :
   - MARCHAND contient "INTOUCH" ou "CANAL" → entertain
   - Sinon → general
 Contact : findOrCreateContact(nom_marchand, '', 'merchant', 'orange')
-Exemple :
-'Votre paiement de 300.00 FCFA a DJENEBA DIABATE a ete effectue avec succes.
+Exemples :
+- 'Votre paiement de 300.00 FCFA a DJENEBA DIABATE a ete effectue avec succes.
 Votre solde est de : 3345.375 FCFA. Trans id: MP260612.1117.95760059.'
+- 'Votre paiement de 400.00 FCFA, Frais: 3.4783 FCFA, Taxe: 0.5217 FCFA a ACCEPTEUR GD LA NOUVELLE LAITERIE GADEYA FASO LA NOUVELLE LAITERIE GADEYA FASO a ete effectue avec succes. Votre solde est de : 9066.524 FCFA. Trans id: MP260715.1011.60753575.'
+- 'Votre paiement de 900.00 FCFA a harouna kobre a ete effectue avec succes. Votre solde est de : 14989.524 FCFA. Trans id: MP260712.2013.45382333.'
 ```
 
 #### 6. Achat d'unités téléphoniques
@@ -724,6 +728,30 @@ Contact : findOrCreateContact(numéro_avec_indicatif, numéro, 'person', 'orange
 Exemple :
 'Transfert d argent de 4078 FCFA recu du +18734555260 (Canada).
 Nouveau solde OM : 6445.675 FCFA. ID : ad36a8e8. Orange Money vous remercie.'
+```
+
+#### 12. Paiement factures SONABEL (Électricité Cash Power)
+```
+Pattern clé : Contient "SONABEL", "Abonne :", "No.Compteur:", "CODE:" et "Cout energie:"
+Type : expense | Catégorie auto : electricity
+Montant : Somme de Cout energie + Tsdaae + Tde + TVA (converti en centimes)
+Frais : Extrait depuis "Frais:"
+Description : "Achat Électricité SONABEL (Code: [CODE])"
+Exemple :
+'SONABEL
+Abonne : DB 0008 0005 0004
+Nom : BAKALA A IGNACE
+No.Compteur: 37234112060
+ Tsdaae: 228.90 FCFA 
+ Tde: 146.20 FCFA 
+TVA : 0.0F
+Cout energie: 5624.9F
+Energie payee: 73.1 Kwh
+--------------------
+CODE: 5535 1484 8916 9559 3075
+--------------------
+Frais: 150.0 FCFA
+TXN ID : MP260708.1551.60778219'
 ```
 
 ---
@@ -951,7 +979,7 @@ Phase 1 — Fondation (offline)                        [COMPLÉTÉ]
   [x] Écran Transactions (liste + ajout manuel)
   [x] Dashboard basique (totaux du mois)
 
-Phase 2 — Valeur ajoutée                             [Completer]
+Phase 2 — Valeur ajoutée                             [COMPLÉTÉ]
   [x] Graphiques fl_chart (dépenses par catégorie)
   [x] Simulateur crédit + épargne
   [x] Score de santé financière (corriger seuil 7 jours)
@@ -964,22 +992,22 @@ Phase 2 — Valeur ajoutée                             [Completer]
   [x] Alertes solde bas (seuil paramétrable dans settings)
   [x] Export CSV (share_plus)
 
-Phase 3 — Intelligence
-  [ ] Modèle Contact (typeId: 4) + contact_service.dart
-  [ ] contacts_screen.dart + contact_detail_screen.dart
-  [ ] sms_parser_service.dart (Orange + Moov, tous formats)
-  [ ] Confirmation utilisateur avant enregistrement SMS
-  [ ] Alimentation automatique des contacts depuis SMS parsés
-  [ ] Solde net entre contacts + bouton "Marquer comme soldé"
-  [ ] Gestion SMS non reconnus (badge paramètres)
-  [ ] Mise à jour WalletBalance après chaque SMS parsé
-  [ ] Alertes solde bas déclenchées après parsing SMS
-  [ ] Détection d'anomalies (dépenses inhabituelles)
+Phase 3 — Intelligence                              [COMPLÉTÉ]
+  [x] Modèle Contact (typeId: 4) + contact_service.dart
+  [x] contacts_screen.dart + contact_detail_screen.dart
+  [x] sms_parser_service.dart (Orange + Moov, tous formats)
+  [x] Confirmation utilisateur avant enregistrement SMS
+  [x] Alimentation automatique des contacts depuis SMS parsés
+  [x] Solde net entre contacts + bouton "Marquer comme soldé"
+  [x] Gestion SMS non reconnus (badge paramètres)
+  [x] Mise à jour WalletBalance après chaque SMS parsé
+  [x] Alertes solde bas déclenchées après parsing SMS
+  [x] Détection d'anomalies (dépenses inhabituelles)
 
-Phase 4 — IA conversationnelle
-  [ ] Vérification connectivité avant tout appel API
-  [ ] Chat avec Claude API (claude-sonnet-4-6)
-  [ ] Contexte financier multi-opérateurs injecté automatiquement
+Phase 4 — IA conversationnelle                       [COMPLÉTÉ]
+  [x] Vérification connectivité avant tout appel API
+  [x] Chat avec Claude API (claude-sonnet-4-6)
+  [x] Contexte financier multi-opérateurs injecté automatiquement
 ```
 
 ---

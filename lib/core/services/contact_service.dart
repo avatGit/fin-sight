@@ -26,15 +26,29 @@ class ContactService {
     }).join(' ');
   }
 
+  // Inférence du type de contact à partir du contexte SMS
+  static String inferContactType(String? smsContactType) {
+    switch (smsContactType) {
+      case 'agent':
+        return 'agent';
+      case 'merchant':
+        return 'merchant';
+      case 'person':
+      default:
+        return 'person';
+    }
+  }
+
   // Chercher un contact existant par numéro, créer si absent
   static Future<Contact> findOrCreateContact({
     required String name,
     required String rawNumber,
-    required String contactType,
+    required String? smsContactType,
     required String operator,
   }) async {
     final normalized = normalizePhone(rawNumber);
-    
+    final contactType = inferContactType(smsContactType);
+
     // Chercher dans la box contacts si un contact a ce numéro dans knownNumbers
     final existing = contactsBox.values.firstWhereOrNull(
       (c) => c.knownNumbers.contains(normalized),

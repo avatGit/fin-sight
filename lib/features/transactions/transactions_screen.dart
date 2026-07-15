@@ -16,27 +16,30 @@ import '../../shared/widgets/app_card.dart';
 
 
 class TransactionsScreen extends ConsumerWidget {
-  const TransactionsScreen({Key? key}) : super(key: key);
+  const TransactionsScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final asyncTransactions = ref.watch(transactionsProvider);
     final filter = ref.watch(operatorFilterProvider);
+    final typeFilter = ref.watch(transactionTypeFilterProvider);
 
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(context, ref, filter),
+            _buildHeader(context, ref, filter, typeFilter),
             _buildOperatorFilter(ref, filter),
+            if (typeFilter != 'all') _buildTypeFilterChip(ref, typeFilter),
             Expanded(
               child: asyncTransactions.when(
                 data: (transactions) {
-                  // Filter by operator
                   final filteredTransactions = transactions.where((t) {
-                    if (filter == 'all') return true;
-                    return t.operator == filter;
+                    if (filter != 'all' && t.operator != filter) return false;
+                    if (typeFilter == 'income' && t.type != 'income') return false;
+                    if (typeFilter == 'expense' && t.type != 'expense') return false;
+                    return true;
                   }).toList();
 
                   if (filteredTransactions.isEmpty) {
@@ -79,7 +82,7 @@ class TransactionsScreen extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, WidgetRef ref, String currentFilter) {
+  Widget _buildHeader(BuildContext context, WidgetRef ref, String currentFilter, String typeFilter) {
     return Padding(
       padding: const EdgeInsets.all(AppSpacing.lg),
       child: Row(
@@ -87,6 +90,26 @@ class TransactionsScreen extends ConsumerWidget {
         children: [
           Text('Transactions', style: AppTypography.headingMedium),
         ],
+      ),
+    );
+  }
+
+  Widget _buildTypeFilterChip(WidgetRef ref, String typeFilter) {
+    final label = typeFilter == 'income' ? 'Revenus' : 'Dépenses';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(AppSpacing.lg, 0, AppSpacing.lg, AppSpacing.sm),
+      child: Align(
+        alignment: Alignment.centerLeft,
+        child: InputChip(
+          label: Text('Filtre : $label'),
+          deleteIcon: const Icon(Icons.close, size: 16),
+          onDeleted: () => ref.read(transactionTypeFilterProvider.notifier).state = 'all',
+          backgroundColor: AppColors.surface,
+          labelStyle: AppTypography.bodyRegular.copyWith(
+            color: AppColors.textPrimary,
+            fontSize: 12,
+          ),
+        ),
       ),
     );
   }
@@ -132,8 +155,7 @@ class TransactionsScreen extends ConsumerWidget {
 class _TransactionItem extends StatelessWidget {
   final Transaction transaction;
 
-  const _TransactionItem({Key? key, required this.transaction})
-      : super(key: key);
+  const _TransactionItem({required this.transaction});
 
   @override
   Widget build(BuildContext context) {
@@ -149,7 +171,7 @@ class _TransactionItem extends StatelessWidget {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: (isIncome ? AppColors.success : AppColors.danger).withOpacity(0.1),
+              color: (isIncome ? AppColors.success : AppColors.danger).withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(10),
             ),
             alignment: Alignment.center,
@@ -209,7 +231,7 @@ class _TransactionItem extends StatelessWidget {
               Icon(
                 isIncome ? Icons.arrow_downward : Icons.arrow_upward,
                 size: 12,
-                color: (isIncome ? AppColors.success : AppColors.danger).withOpacity(0.5),
+                color: (isIncome ? AppColors.success : AppColors.danger).withValues(alpha: 0.5),
               ),
             ],
           ),

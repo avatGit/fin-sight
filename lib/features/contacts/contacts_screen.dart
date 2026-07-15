@@ -167,7 +167,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> with SingleTick
     return ListView.separated(
       padding: const EdgeInsets.all(AppSpacing.lg),
       itemCount: list.length,
-      separatorBuilder: (_, __) => const SizedBox(height: AppSpacing.sm),
+      separatorBuilder: (_, _) => const SizedBox(height: AppSpacing.sm),
       itemBuilder: (context, index) {
         final contact = list[index];
         return Dismissible(
@@ -177,7 +177,7 @@ class _ContactsScreenState extends ConsumerState<ContactsScreen> with SingleTick
             alignment: Alignment.centerRight,
             padding: const EdgeInsets.only(right: 20),
             decoration: BoxDecoration(
-              color: AppColors.danger.withOpacity(0.2),
+              color: AppColors.danger.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(16),
             ),
             child: const Icon(Icons.archive_outlined, color: AppColors.danger),

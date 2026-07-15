@@ -60,6 +60,9 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
         .where((t) => t.type == 'expense')
         .fold(0, (sum, t) => sum + t.amount);
 
+    // TÂCHE A1 — Calcul du solde net
+    int netBalance = totalReceived - totalSent;
+
     return Scaffold(
       backgroundColor: AppColors.background,
       body: CustomScrollView(
@@ -71,6 +74,8 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
+                  _buildNetBalanceCard(netBalance),
+                  const SizedBox(height: AppSpacing.md),
                   _buildExchangeSummary(totalReceived, totalSent),
                   const SizedBox(height: AppSpacing.lg),
                   _buildNoteSection(contact),
@@ -216,7 +221,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
     String label = type == 'person' ? 'Personne' : type == 'merchant' ? 'Marchand' : 'Agent';
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-      decoration: BoxDecoration(color: AppColors.accent.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+      decoration: BoxDecoration(color: AppColors.accent.withValues(alpha: 0.1), borderRadius: BorderRadius.circular(8)),
       child: Text(label, style: const TextStyle(color: AppColors.accent, fontSize: 10, fontWeight: FontWeight.bold)),
     );
   }
@@ -248,12 +253,57 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
     );
   }
 
+  Widget _buildNetBalanceCard(int net) {
+    final bool isUserOwed = net < 0; // J'ai envoyé plus que j'ai reçu
+    final bool isUserOwing = net > 0; // J'ai reçu plus que j'ai envoyé
+
+    Color color = AppColors.textSecondary;
+    String label = "Échanges équilibrés";
+    if (isUserOwed) {
+      color = AppColors.accent;
+      label = "Te doit";
+    } else if (isUserOwing) {
+      color = AppColors.warning;
+      label = "Tu lui dois";
+    }
+
+    return AppCard(
+      padding: const EdgeInsets.all(AppSpacing.lg),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(label.toUpperCase(), style: AppTypography.bodyRegular.copyWith(fontSize: 10, fontWeight: FontWeight.bold, color: color)),
+              const SizedBox(height: 4),
+              Text(Formatters.formatCents(net.abs()), style: AppTypography.amountLarge.copyWith(fontSize: 24, color: color)),
+            ],
+          ),
+          if (net != 0)
+            AppButton(
+              text: 'Solder',
+              isFullWidth: false,
+              backgroundColor: color.withValues(alpha: 0.1),
+              textColor: color,
+              onPressed: () {
+                // Future: Create a manual transaction to settle
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(content: Text('Créez une transaction manuelle pour solder ce montant.')),
+                );
+              },
+            ),
+        ],
+      ),
+    );
+  }
+
   Widget _buildExchangeSummary(int received, int sent) {
     return Row(
       children: [
         Expanded(
           child: AppCard(
-            color: AppColors.success.withOpacity(0.05),
+            color: AppColors.success.withValues(alpha: 0.05),
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -270,7 +320,7 @@ class _ContactDetailScreenState extends ConsumerState<ContactDetailScreen> {
         const SizedBox(width: AppSpacing.md),
         Expanded(
           child: AppCard(
-            color: AppColors.danger.withOpacity(0.05),
+            color: AppColors.danger.withValues(alpha: 0.05),
             padding: const EdgeInsets.all(AppSpacing.md),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,

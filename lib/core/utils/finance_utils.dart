@@ -115,4 +115,59 @@ class FinanceUtils {
     double power = pow(1 + monthlyRate, months).toDouble();
     return monthlyContribution * (power - 1) / monthlyRate;
   }
+
+  /// Détecte les dépenses inhabituelles : toute dépense > 2x la moyenne
+  /// des dépenses de la même catégorie sur les 30 derniers jours.
+  /// Retourne la liste des anomalies détectées.
+  static List<AnomalyResult> detectAnomalies(List<Transaction> transactions) {
+    final now = DateTime.now();
+    final thirtyDaysAgo = now.subtract(const Duration(days: 30));
+
+    final expenses = transactions
+        .where((t) => t.type == 'expense' && t.date.isAfter(thirtyDaysAgo))
+        .toList();
+
+    if (expenses.length < 3) return []; // Pas assez de données
+
+    // Calculer la moyenne par catégorie
+    final Map<String, List<int>> byCategory = {};
+    for (final t in expenses) {
+      byCategory.putIfAbsent(t.categoryId, () => []).add(t.amount);
+    }
+
+    final List<AnomalyResult> anomalies = [];
+    for (final t in expenses) {
+      final amounts = byCategory[t.categoryId] ?? [];
+      if (amounts.length < 2) continue; // pas assez d'historique pour cette catégorie
+
+      final avg = amounts.fold(0, (a, b) => a + b) / amounts.length;
+      if (avg == 0) continue;
+
+      // Anomalie si la dépense est > 2x la moyenne
+      if (t.amount > avg * 2.0) {
+        anomalies.add(AnomalyResult(
+          transaction: t,
+          categoryAverage: avg.round(),
+          ratio: t.amount / avg,
+        ));
+      }
+    }
+
+    // Dédupliquer : retourner uniquement les transactions les plus significatives
+    anomalies.sort((a, b) => b.ratio.compareTo(a.ratio));
+    return anomalies.take(3).toList();
+  }
+}
+
+/// Résultat d'une anomalie détectée
+class AnomalyResult {
+  final Transaction transaction;
+  final int categoryAverage; // moyenne en centimes
+  final double ratio;        // combien de fois au-dessus de la moyenne
+
+  const AnomalyResult({
+    required this.transaction,
+    required this.categoryAverage,
+    required this.ratio,
+  });
 }

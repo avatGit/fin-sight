@@ -236,7 +236,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
-            color: isSelected ? color.withOpacity(0.2) : AppColors.surface,
+            color: isSelected ? color.withValues(alpha: 0.2) : AppColors.surface,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected ? color : Colors.transparent,
@@ -259,7 +259,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
 
   Widget _buildCategorySelector() {
     return DropdownButtonFormField<String>(
-      value: _categoryId,
+      initialValue: _categoryId,
       dropdownColor: AppColors.surface,
       decoration: const InputDecoration(
         enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: AppColors.surfaceLight)),
@@ -290,7 +290,7 @@ class _AddTransactionScreenState extends ConsumerState<AddTransactionScreen> {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 12),
           decoration: BoxDecoration(
-            color: isSelected ? color.withOpacity(0.2) : AppColors.surface,
+            color: isSelected ? color.withValues(alpha: 0.2) : AppColors.surface,
             borderRadius: BorderRadius.circular(8),
             border: Border.all(
               color: isSelected ? color : Colors.transparent,
